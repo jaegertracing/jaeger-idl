@@ -31,6 +31,35 @@ message GetTracesRequest {
   repeated GetTraceParams query = 1;
 }
 
+// GetTracesChunkedRequest represents a request to retrieve multiple traces
+// as a stream of chunks.
+message GetTracesChunkedRequest {
+  repeated GetTraceParams query = 1;
+
+  // max_spans_per_trace is the largest number of spans that the backend returns
+  // for one trace. 0 means no limit.
+  uint32 max_spans_per_trace = 2;
+}
+
+// TraceChunk holds spans of one trace. The backend may return one trace as
+// several chunks. It has the same shape as jaeger.api_v3.TraceChunk and is
+// declared here because jaeger.storage.v2 does not import jaeger.api_v3.
+message TraceChunk {
+  // spans holds spans that all belong to one trace. It is never empty.
+  opentelemetry.proto.trace.v1.TracesData spans = 1;
+
+  // truncated is set only on the last chunk of a trace, and only when a nonzero
+  // GetTracesChunkedRequest.max_spans_per_trace caused spans of that trace to
+  // be left out.
+  bool truncated = 2;
+}
+
+// GetTracesChunkedResponse is a response message of the GetTracesChunked stream.
+// It holds one or more chunks, which may belong to different traces.
+message GetTracesChunkedResponse {
+  repeated TraceChunk chunks = 1;
+}
+
 // GetServicesRequest represents a request to get service names.
 message GetServicesRequest {}
 
@@ -318,6 +347,20 @@ service TraceReader {
   // - If no spans are found for any given trace ID, the ID is ignored.
   // - If none of the trace IDs are found in the storage, an empty response is returned.
   rpc GetTraces(GetTracesRequest) returns (stream opentelemetry.proto.trace.v1.TracesData) {}
+
+  // GetTracesChunked returns the traces with the given IDs as a stream of chunks.
+  // Unlike GetTraces, it stops a trace at a nonzero max_spans_per_trace and tells
+  // the caller that the trace is truncated, and a response message can hold
+  // chunks of several traces.
+  //
+  // Rules of the stream:
+  // - A chunk holds spans of one trace and is never empty.
+  // - The chunks of one trace are consecutive, within a message and from one
+  //   message to the next. The spans of one trace end where the trace ID changes.
+  // - A chunk with truncated set is the last chunk of its trace.
+  // - A trace ID for which the backend finds no spans is skipped.
+  // - There is no page token. One stream covers every requested trace ID.
+  rpc GetTracesChunked(GetTracesChunkedRequest) returns (stream GetTracesChunkedResponse) {}
 
   // GetServices returns all service names known to the backend from traces
   // within its retention period.
