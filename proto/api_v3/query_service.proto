@@ -44,6 +44,47 @@ message GetTraceRequest {
   bool raw_traces = 4;
 }
 
+// GetTraceParams identifies one trace of a GetTracesRequest.
+message GetTraceParams {
+  // trace_id is the hex encoded 64 or 128 bit ID of the trace.
+  string trace_id = 1;
+
+  // start_time is the start of the time interval to search for the trace.
+  // This field is optional.
+  google.protobuf.Timestamp start_time = 2;
+
+  // end_time is the end of the time interval to search for the trace.
+  // This field is optional.
+  google.protobuf.Timestamp end_time = 3;
+}
+
+// GetTracesRequest is the request to get several traces.
+message GetTracesRequest {
+  // query holds one entry for each trace to return.
+  repeated GetTraceParams query = 1;
+
+  // raw_traces has the same meaning as GetTraceRequest.raw_traces and applies
+  // to every trace. This field is optional.
+  bool raw_traces = 2;
+}
+
+// TraceChunk holds spans of one trace. The server may return one trace as several chunks.
+message TraceChunk {
+  // spans holds spans that all belong to one trace. It is never empty.
+  opentelemetry.proto.trace.v1.TracesData spans = 1;
+
+  // truncated is set only on the last chunk of a trace, and only when the
+  // server's limit on spans per trace caused spans of that trace to be left out.
+  // The client then holds an incomplete trace.
+  bool truncated = 2;
+}
+
+// GetTracesResponse is a message of the GetTraces stream. It holds one or more
+// chunks, which may belong to different traces.
+message GetTracesResponse {
+  repeated TraceChunk chunks = 1;
+}
+
 // Query parameters to find spans.
 //
 // Predicates are matched against individual spans. The spans that match are then
@@ -372,6 +413,24 @@ service QueryService {
   rpc GetTrace(GetTraceRequest) returns (stream opentelemetry.proto.trace.v1.TracesData) {
     option (google.api.http) = {
       get: "/api/v3/traces/{trace_id}"
+    };
+  }
+
+  // GetTraces returns the traces with the given IDs as a stream of chunks.
+  // Unlike GetTrace, it accepts several trace IDs, and it tells the client when
+  // a trace is truncated at the server's limit on spans per trace.
+  //
+  // Rules of the stream:
+  // - A chunk holds spans of one trace and is never empty.
+  // - The chunks of one trace are consecutive, within a message and from one
+  //   message to the next. The spans of one trace end where the trace ID changes.
+  // - A chunk with truncated set is the last chunk of its trace.
+  // - A trace ID for which the server finds no spans is skipped.
+  // - There is no page token. One stream covers every requested trace ID.
+  rpc GetTraces(GetTracesRequest) returns (stream GetTracesResponse) {
+    option (google.api.http) = {
+      post: "/api/v3/traces/chunked"
+      body: "*"
     };
   }
 
