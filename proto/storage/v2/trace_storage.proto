@@ -340,24 +340,30 @@ service TraceReader {
   // The chunking rules are the same as for GetTraces.
   //
   // If no matching traces are found, an empty stream is returned.
-  rpc FindTraces(FindTracesRequest) returns (stream opentelemetry.proto.trace.v1.TracesData) {}
+  //
+  // Deprecated: a client calls FindTraceIDs, and then GetTraces with the found IDs
+  // and the time range of each, when one is returned. Jaeger searches with
+  // FindTraceIDs and GetTraces, so a server that Jaeger queries has to implement
+  // both. A server that also serves an older Jaeger client keeps answering
+  // FindTraces. FindTraces will be removed from this service.
+  rpc FindTraces(FindTracesRequest) returns (stream opentelemetry.proto.trace.v1.TracesData) {
+    option deprecated = true;
+  }
 
-  // FindTraceIDs returns a stream that retrieves IDs of traces matching query parameters.
+  // FindTraceIDs returns the IDs of traces matching query parameters.
   //
-  // If no matching traces are found, an empty stream is returned.
+  // If no matching traces are found, the response holds no trace IDs.
   //
-  // This call behaves identically to FindTraces, except that it returns only the list
-  // of matching trace IDs. This is useful in some contexts, such as batch jobs, where a
-  // large list of trace IDs may be queried first and then the full traces are loaded
-  // in batches.
+  // The response holds the IDs of the matching traces, each with an optional time
+  // range (see FoundTraceID). A caller that needs the full traces passes each ID and
+  // its time range to GetTraces.
   rpc FindTraceIDs(FindTraceIDsRequest) returns (FindTraceIDsResponse) {}
 
   // FindTraceSummaries is an optional streaming RPC that returns lightweight
   // summary information for traces matching the given query.
   //
   // If a remote storage backend does not implement this method, it MUST return
-  // gRPC status UNIMPLEMENTED so that the caller can fall back to FindTraces +
-  // client-side aggregation. The auto-generated UnimplementedTraceReaderServer
+  // gRPC status UNIMPLEMENTED. The auto-generated UnimplementedTraceReaderServer
   // embedding already provides this behaviour for backends that do not override
   // the method.
   rpc FindTraceSummaries(FindTraceSummariesRequest) returns (stream FindTraceSummariesResponse) {}
