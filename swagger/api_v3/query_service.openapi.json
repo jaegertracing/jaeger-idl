@@ -1693,7 +1693,7 @@
             }
           },
           {
-            "description": "Optional. The start time to search trace ID.",
+            "description": "Optional. The response holds every span of the trace that started at or after\n this time, and can also hold spans of the trace that started before it.",
             "in": "query",
             "name": "startTime",
             "schema": {
@@ -1702,7 +1702,7 @@
             }
           },
           {
-            "description": "Optional. The end time to search trace ID.",
+            "description": "Optional. The response holds every span of the trace that started at or before\n this time, and can also hold spans of the trace that started after it.",
             "in": "query",
             "name": "endTime",
             "schema": {

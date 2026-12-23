@@ -32,10 +32,12 @@ message GetTraceRequest {
   // Hex encoded 64 or 128 bit trace ID.
   string trace_id = 1;
 
-  // Optional. The start time to search trace ID.
+  // Optional. The response holds every span of the trace that started at or after
+  // this time, and can also hold spans of the trace that started before it.
   google.protobuf.Timestamp start_time = 2;
 
-  // Optional. The end time to search trace ID.
+  // Optional. The response holds every span of the trace that started at or before
+  // this time, and can also hold spans of the trace that started after it.
   google.protobuf.Timestamp end_time = 3;
 
   // Optional. If set to true, the response will not include any

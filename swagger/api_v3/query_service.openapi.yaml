@@ -499,13 +499,17 @@ paths:
                     type: string
                 - name: startTime
                   in: query
-                  description: Optional. The start time to search trace ID.
+                  description: |-
+                    Optional. The response holds every span of the trace that started at or after
+                     this time, and can also hold spans of the trace that started before it.
                   schema:
                     type: string
                     format: date-time
                 - name: endTime
                   in: query
-                  description: Optional. The end time to search trace ID.
+                  description: |-
+                    Optional. The response holds every span of the trace that started at or before
+                     this time, and can also hold spans of the trace that started after it.
                   schema:
                     type: string
                     format: date-time

@@ -40,12 +40,14 @@ message GetTraceRequest {
     (gogoproto.customtype) = "github.com/jaegertracing/jaeger-idl/model/v1.TraceID",
     (gogoproto.customname) = "TraceID"
   ];
-  // Optional. The start time to search trace ID.
+  // Optional. The response holds every span of the trace that started at or after
+  // this time, and can also hold spans of the trace that started before it.
   google.protobuf.Timestamp start_time = 2 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
-  // Optional. The end time to search trace ID.
+  // Optional. The response holds every span of the trace that started at or before
+  // this time, and can also hold spans of the trace that started after it.
   google.protobuf.Timestamp end_time = 3 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
@@ -68,12 +70,14 @@ message ArchiveTraceRequest {
     (gogoproto.customtype) = "github.com/jaegertracing/jaeger-idl/model/v1.TraceID",
     (gogoproto.customname) = "TraceID"
   ];
-  // Optional. The start time to search trace ID.
+  // Optional. The response holds every span of the trace that started at or after
+  // this time, and can also hold spans of the trace that started before it.
   google.protobuf.Timestamp start_time = 2 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
-  // Optional. The end time to search trace ID.
+  // Optional. The response holds every span of the trace that started at or before
+  // this time, and can also hold spans of the trace that started after it.
   google.protobuf.Timestamp end_time = 3 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
@@ -152,10 +156,12 @@ message GetOperationsResponse {
 }
 
 message GetDependenciesRequest {
+  // The start time (inclusive) for the time range to search dependencies.
   google.protobuf.Timestamp start_time = 1 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
+  // The end time (exclusive) for the time range to search dependencies.
   google.protobuf.Timestamp end_time = 2 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
