@@ -500,16 +500,18 @@ paths:
                 - name: startTime
                   in: query
                   description: |-
-                    Optional. The response holds every span of the trace that started at or after
-                     this time, and can also hold spans of the trace that started before it.
+                    Optional. A hint that no span of the trace started before this time. A storage
+                     backend can use it to skip data that holds only earlier spans. It is not a
+                     search condition: the response holds the whole trace.
                   schema:
                     type: string
                     format: date-time
                 - name: endTime
                   in: query
                   description: |-
-                    Optional. The response holds every span of the trace that started at or before
-                     this time, and can also hold spans of the trace that started after it.
+                    Optional. A hint that no span of the trace started after this time. A storage
+                     backend can use it to skip data that holds only later spans. It is not a
+                     search condition: the response holds the whole trace.
                   schema:
                     type: string
                     format: date-time

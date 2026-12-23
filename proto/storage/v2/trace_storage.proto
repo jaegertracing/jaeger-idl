@@ -12,21 +12,21 @@ option go_package = "storage";
 
 // GetTraceParams represents the query for a single trace from the storage backend.
 //
-// start_time and end_time let a backend skip the partitions or indices that cannot
-// hold a span of the trace. The backend must return every span of the trace that
-// started at or after start_time and at or before end_time, and an instant that is
-// not set does not bound the interval on its side. A backend may return or omit
-// the spans of the trace that started outside that interval (RFC 0027 §3.8).
+// The response holds the whole trace. start_time and end_time are hints and not
+// search conditions: the caller states that every span of the trace started at or
+// after start_time and at or before end_time, and a backend can use the hints to
+// skip the partitions or indices that hold no span in that interval. An instant
+// that is not set gives no hint on its side (RFC 0027 §3.8).
 message GetTraceParams {
   // trace_id is a 16 byte array containing the unique identifier for the trace to query.
   bytes trace_id = 1;
 
-  // start_time is the start (inclusive) of the time interval to search for the trace_id.
+  // start_time is a hint that no span of the trace started before it.
   //
   // This field is optional.
   google.protobuf.Timestamp start_time = 2;
 
-  // end_time is the end (inclusive) of the time interval to search for the trace_id.
+  // end_time is a hint that no span of the trace started after it.
   //
   // This field is optional.
   google.protobuf.Timestamp end_time = 3;

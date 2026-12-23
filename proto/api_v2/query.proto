@@ -40,14 +40,16 @@ message GetTraceRequest {
     (gogoproto.customtype) = "github.com/jaegertracing/jaeger-idl/model/v1.TraceID",
     (gogoproto.customname) = "TraceID"
   ];
-  // Optional. The response holds every span of the trace that started at or after
-  // this time, and can also hold spans of the trace that started before it.
+  // Optional. A hint that no span of the trace started before this time. A storage
+  // backend can use it to skip data that holds only earlier spans. It is not a
+  // search condition: the response holds the whole trace.
   google.protobuf.Timestamp start_time = 2 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
-  // Optional. The response holds every span of the trace that started at or before
-  // this time, and can also hold spans of the trace that started after it.
+  // Optional. A hint that no span of the trace started after this time. A storage
+  // backend can use it to skip data that holds only later spans. It is not a
+  // search condition: the response holds the whole trace.
   google.protobuf.Timestamp end_time = 3 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
@@ -70,14 +72,16 @@ message ArchiveTraceRequest {
     (gogoproto.customtype) = "github.com/jaegertracing/jaeger-idl/model/v1.TraceID",
     (gogoproto.customname) = "TraceID"
   ];
-  // Optional. The response holds every span of the trace that started at or after
-  // this time, and can also hold spans of the trace that started before it.
+  // Optional. A hint that no span of the trace started before this time. A storage
+  // backend can use it to skip data that holds only earlier spans. It is not a
+  // search condition: the response holds the whole trace.
   google.protobuf.Timestamp start_time = 2 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
-  // Optional. The response holds every span of the trace that started at or before
-  // this time, and can also hold spans of the trace that started after it.
+  // Optional. A hint that no span of the trace started after this time. A storage
+  // backend can use it to skip data that holds only later spans. It is not a
+  // search condition: the response holds the whole trace.
   google.protobuf.Timestamp end_time = 3 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false

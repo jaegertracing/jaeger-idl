@@ -36,11 +36,13 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 type GetTraceRequest struct {
 	TraceID github_com_jaegertracing_jaeger_idl_model_v1.TraceID `protobuf:"bytes,1,opt,name=trace_id,json=traceId,proto3,customtype=github.com/jaegertracing/jaeger-idl/model/v1.TraceID" json:"trace_id"`
-	// Optional. The response holds every span of the trace that started at or after
-	// this time, and can also hold spans of the trace that started before it.
+	// Optional. A hint that no span of the trace started before this time. A storage
+	// backend can use it to skip data that holds only earlier spans. It is not a
+	// search condition: the response holds the whole trace.
 	StartTime time.Time `protobuf:"bytes,2,opt,name=start_time,json=startTime,proto3,stdtime" json:"start_time"`
-	// Optional. The response holds every span of the trace that started at or before
-	// this time, and can also hold spans of the trace that started after it.
+	// Optional. A hint that no span of the trace started after this time. A storage
+	// backend can use it to skip data that holds only later spans. It is not a
+	// search condition: the response holds the whole trace.
 	EndTime time.Time `protobuf:"bytes,3,opt,name=end_time,json=endTime,proto3,stdtime" json:"end_time"`
 	// Optional. If set to true, the response will not include any
 	// enrichments to the trace, such as clock skew adjustment.
@@ -154,11 +156,13 @@ func (m *SpansResponseChunk) GetSpans() []v1.Span {
 
 type ArchiveTraceRequest struct {
 	TraceID github_com_jaegertracing_jaeger_idl_model_v1.TraceID `protobuf:"bytes,1,opt,name=trace_id,json=traceId,proto3,customtype=github.com/jaegertracing/jaeger-idl/model/v1.TraceID" json:"trace_id"`
-	// Optional. The response holds every span of the trace that started at or after
-	// this time, and can also hold spans of the trace that started before it.
+	// Optional. A hint that no span of the trace started before this time. A storage
+	// backend can use it to skip data that holds only earlier spans. It is not a
+	// search condition: the response holds the whole trace.
 	StartTime time.Time `protobuf:"bytes,2,opt,name=start_time,json=startTime,proto3,stdtime" json:"start_time"`
-	// Optional. The response holds every span of the trace that started at or before
-	// this time, and can also hold spans of the trace that started after it.
+	// Optional. A hint that no span of the trace started after this time. A storage
+	// backend can use it to skip data that holds only later spans. It is not a
+	// search condition: the response holds the whole trace.
 	EndTime              time.Time `protobuf:"bytes,3,opt,name=end_time,json=endTime,proto3,stdtime" json:"end_time"`
 	XXX_NoUnkeyedLiteral struct{}  `json:"-"`
 	XXX_unrecognized     []byte    `json:"-"`
