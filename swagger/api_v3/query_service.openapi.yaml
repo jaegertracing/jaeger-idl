@@ -501,8 +501,8 @@ paths:
                   in: query
                   description: |-
                     Optional. A hint that no span of the trace started before this time. A storage
-                     backend can use it to skip data that holds only earlier spans. It is not a
-                     search condition: the response holds the whole trace.
+                     backend can use it to prune the partitions or indices that it reads. It is not
+                     a search condition: the response holds the whole trace.
                   schema:
                     type: string
                     format: date-time
@@ -510,8 +510,8 @@ paths:
                   in: query
                   description: |-
                     Optional. A hint that no span of the trace started after this time. A storage
-                     backend can use it to skip data that holds only later spans. It is not a
-                     search condition: the response holds the whole trace.
+                     backend can use it to prune the partitions or indices that it reads. It is not
+                     a search condition: the response holds the whole trace.
                   schema:
                     type: string
                     format: date-time
