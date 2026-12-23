@@ -440,12 +440,12 @@
             "type": "string"
           },
           "startTimeMax": {
-            "description": "start_time_max is the end of the time interval (exclusive) for the query.\n Only traces with spans that started before this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
+            "description": "start_time_max is the end of the time interval (exclusive) for the query.\n Only traces with matching spans that started before this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
             "format": "date-time",
             "type": "string"
           },
           "startTimeMin": {
-            "description": "start_time_min is the start of the time interval (inclusive) for the query.\n Only traces with spans that started on or after this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
+            "description": "start_time_min is the start of the time interval (inclusive) for the query.\n Only traces with matching spans that started on or after this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
             "format": "date-time",
             "type": "string"
           }
@@ -1100,7 +1100,7 @@
         "operationId": "QueryService_GetDependencies",
         "parameters": [
           {
-            "description": "Required. The start time for the time range to search dependencies.",
+            "description": "Required. The start of the time range (inclusive).",
             "in": "query",
             "name": "startTime",
             "schema": {
@@ -1109,7 +1109,7 @@
             }
           },
           {
-            "description": "Required. The end time for the time range to search dependencies.",
+            "description": "Required. The end of the time range (exclusive).",
             "in": "query",
             "name": "endTime",
             "schema": {
@@ -1362,7 +1362,7 @@
             }
           },
           {
-            "description": "start_time_min is the start of the time interval (inclusive) for the query.\n Only traces with spans that started on or after this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
+            "description": "start_time_min is the start of the time interval (inclusive) for the query.\n Only traces with matching spans that started on or after this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
             "in": "query",
             "name": "query.startTimeMin",
             "schema": {
@@ -1371,7 +1371,7 @@
             }
           },
           {
-            "description": "start_time_max is the end of the time interval (exclusive) for the query.\n Only traces with spans that started before this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
+            "description": "start_time_max is the end of the time interval (exclusive) for the query.\n Only traces with matching spans that started before this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
             "in": "query",
             "name": "query.startTimeMax",
             "schema": {
@@ -1531,7 +1531,7 @@
             }
           },
           {
-            "description": "start_time_min is the start of the time interval (inclusive) for the query.\n Only traces with spans that started on or after this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
+            "description": "start_time_min is the start of the time interval (inclusive) for the query.\n Only traces with matching spans that started on or after this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
             "in": "query",
             "name": "query.startTimeMin",
             "schema": {
@@ -1540,7 +1540,7 @@
             }
           },
           {
-            "description": "start_time_max is the end of the time interval (exclusive) for the query.\n Only traces with spans that started before this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
+            "description": "start_time_max is the end of the time interval (exclusive) for the query.\n Only traces with matching spans that started before this time will be returned.\n\n The HTTP API uses RFC-3339ns format.\n\n This field is required.",
             "in": "query",
             "name": "query.startTimeMax",
             "schema": {
@@ -1693,7 +1693,7 @@
             }
           },
           {
-            "description": "Optional. The start time to search trace ID.",
+            "description": "Optional. A hint that no span of the trace started before this time. A storage\n backend can use it to prune the partitions or indices that it reads. It is not\n a search condition: the response holds the whole trace.",
             "in": "query",
             "name": "startTime",
             "schema": {
@@ -1702,7 +1702,7 @@
             }
           },
           {
-            "description": "Optional. The end time to search trace ID.",
+            "description": "Optional. A hint that no span of the trace started after this time. A storage\n backend can use it to prune the partitions or indices that it reads. It is not\n a search condition: the response holds the whole trace.",
             "in": "query",
             "name": "endTime",
             "schema": {

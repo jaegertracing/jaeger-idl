@@ -36,9 +36,13 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 type GetTraceRequest struct {
 	TraceID github_com_jaegertracing_jaeger_idl_model_v1.TraceID `protobuf:"bytes,1,opt,name=trace_id,json=traceId,proto3,customtype=github.com/jaegertracing/jaeger-idl/model/v1.TraceID" json:"trace_id"`
-	// Optional. The start time to search trace ID.
+	// Optional. A hint that no span of the trace started before this time. A storage
+	// backend can use it to prune the partitions or indices that it reads. It is not
+	// a search condition: the response holds the whole trace.
 	StartTime time.Time `protobuf:"bytes,2,opt,name=start_time,json=startTime,proto3,stdtime" json:"start_time"`
-	// Optional. The end time to search trace ID.
+	// Optional. A hint that no span of the trace started after this time. A storage
+	// backend can use it to prune the partitions or indices that it reads. It is not
+	// a search condition: the response holds the whole trace.
 	EndTime time.Time `protobuf:"bytes,3,opt,name=end_time,json=endTime,proto3,stdtime" json:"end_time"`
 	// Optional. If set to true, the response will not include any
 	// enrichments to the trace, such as clock skew adjustment.
@@ -152,9 +156,9 @@ func (m *SpansResponseChunk) GetSpans() []v1.Span {
 
 type ArchiveTraceRequest struct {
 	TraceID github_com_jaegertracing_jaeger_idl_model_v1.TraceID `protobuf:"bytes,1,opt,name=trace_id,json=traceId,proto3,customtype=github.com/jaegertracing/jaeger-idl/model/v1.TraceID" json:"trace_id"`
-	// Optional. The start time to search trace ID.
+	// Optional. The same hint as start_time of GetTraceRequest.
 	StartTime time.Time `protobuf:"bytes,2,opt,name=start_time,json=startTime,proto3,stdtime" json:"start_time"`
-	// Optional. The end time to search trace ID.
+	// Optional. The same hint as end_time of GetTraceRequest.
 	EndTime              time.Time `protobuf:"bytes,3,opt,name=end_time,json=endTime,proto3,stdtime" json:"end_time"`
 	XXX_NoUnkeyedLiteral struct{}  `json:"-"`
 	XXX_unrecognized     []byte    `json:"-"`
@@ -263,11 +267,15 @@ type TraceQueryParameters struct {
 	ServiceName   string            `protobuf:"bytes,1,opt,name=service_name,json=serviceName,proto3" json:"service_name,omitempty"`
 	OperationName string            `protobuf:"bytes,2,opt,name=operation_name,json=operationName,proto3" json:"operation_name,omitempty"`
 	Tags          map[string]string `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
-	StartTimeMin  time.Time         `protobuf:"bytes,4,opt,name=start_time_min,json=startTimeMin,proto3,stdtime" json:"start_time_min"`
-	StartTimeMax  time.Time         `protobuf:"bytes,5,opt,name=start_time_max,json=startTimeMax,proto3,stdtime" json:"start_time_max"`
-	DurationMin   time.Duration     `protobuf:"bytes,6,opt,name=duration_min,json=durationMin,proto3,stdduration" json:"duration_min"`
-	DurationMax   time.Duration     `protobuf:"bytes,7,opt,name=duration_max,json=durationMax,proto3,stdduration" json:"duration_max"`
-	SearchDepth   int32             `protobuf:"varint,8,opt,name=search_depth,json=searchDepth,proto3" json:"search_depth,omitempty"`
+	// start_time_min is the start of the time interval (inclusive) for the query.
+	// Only traces with matching spans that started on or after this time will be returned.
+	StartTimeMin time.Time `protobuf:"bytes,4,opt,name=start_time_min,json=startTimeMin,proto3,stdtime" json:"start_time_min"`
+	// start_time_max is the end of the time interval (exclusive) for the query.
+	// Only traces with matching spans that started before this time will be returned.
+	StartTimeMax time.Time     `protobuf:"bytes,5,opt,name=start_time_max,json=startTimeMax,proto3,stdtime" json:"start_time_max"`
+	DurationMin  time.Duration `protobuf:"bytes,6,opt,name=duration_min,json=durationMin,proto3,stdduration" json:"duration_min"`
+	DurationMax  time.Duration `protobuf:"bytes,7,opt,name=duration_max,json=durationMax,proto3,stdduration" json:"duration_max"`
+	SearchDepth  int32         `protobuf:"varint,8,opt,name=search_depth,json=searchDepth,proto3" json:"search_depth,omitempty"`
 	// Optional. If set to true, the response will not include any
 	// enrichments to the trace, such as clock skew adjustment.
 	// Instead, the trace will be returned exactly as stored.
@@ -671,8 +679,14 @@ func (m *GetOperationsResponse) GetOperations() []*Operation {
 	return nil
 }
 
+// GetDependenciesRequest asks for the calls between services in the time range
+// [start_time, end_time). A call is counted in one range only: the range in which
+// the span of the called service started. As a result, the counts of two adjacent
+// ranges add up to the count of the range that covers both.
 type GetDependenciesRequest struct {
-	StartTime            time.Time `protobuf:"bytes,1,opt,name=start_time,json=startTime,proto3,stdtime" json:"start_time"`
+	// The start of the time range (inclusive).
+	StartTime time.Time `protobuf:"bytes,1,opt,name=start_time,json=startTime,proto3,stdtime" json:"start_time"`
+	// The end of the time range (exclusive).
 	EndTime              time.Time `protobuf:"bytes,2,opt,name=end_time,json=endTime,proto3,stdtime" json:"end_time"`
 	XXX_NoUnkeyedLiteral struct{}  `json:"-"`
 	XXX_unrecognized     []byte    `json:"-"`

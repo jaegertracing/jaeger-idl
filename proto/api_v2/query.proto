@@ -40,12 +40,16 @@ message GetTraceRequest {
     (gogoproto.customtype) = "github.com/jaegertracing/jaeger-idl/model/v1.TraceID",
     (gogoproto.customname) = "TraceID"
   ];
-  // Optional. The start time to search trace ID.
+  // Optional. A hint that no span of the trace started before this time. A storage
+  // backend can use it to prune the partitions or indices that it reads. It is not
+  // a search condition: the response holds the whole trace.
   google.protobuf.Timestamp start_time = 2 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
-  // Optional. The end time to search trace ID.
+  // Optional. A hint that no span of the trace started after this time. A storage
+  // backend can use it to prune the partitions or indices that it reads. It is not
+  // a search condition: the response holds the whole trace.
   google.protobuf.Timestamp end_time = 3 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
@@ -68,12 +72,12 @@ message ArchiveTraceRequest {
     (gogoproto.customtype) = "github.com/jaegertracing/jaeger-idl/model/v1.TraceID",
     (gogoproto.customname) = "TraceID"
   ];
-  // Optional. The start time to search trace ID.
+  // Optional. The same hint as start_time of GetTraceRequest.
   google.protobuf.Timestamp start_time = 2 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
-  // Optional. The end time to search trace ID.
+  // Optional. The same hint as end_time of GetTraceRequest.
   google.protobuf.Timestamp end_time = 3 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
@@ -99,10 +103,14 @@ message TraceQueryParameters {
   string service_name = 1;
   string operation_name = 2;
   map<string, string> tags = 3;
+  // start_time_min is the start of the time interval (inclusive) for the query.
+  // Only traces with matching spans that started on or after this time will be returned.
   google.protobuf.Timestamp start_time_min = 4 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
+  // start_time_max is the end of the time interval (exclusive) for the query.
+  // Only traces with matching spans that started before this time will be returned.
   google.protobuf.Timestamp start_time_max = 5 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
@@ -147,11 +155,17 @@ message GetOperationsResponse {
   repeated Operation operations = 2;
 }
 
+// GetDependenciesRequest asks for the calls between services in the time range
+// [start_time, end_time). A call is counted in one range only: the range in which
+// the span of the called service started. As a result, the counts of two adjacent
+// ranges add up to the count of the range that covers both.
 message GetDependenciesRequest {
+  // The start of the time range (inclusive).
   google.protobuf.Timestamp start_time = 1 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
+  // The end of the time range (exclusive).
   google.protobuf.Timestamp end_time = 2 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false

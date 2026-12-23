@@ -32,10 +32,14 @@ message GetTraceRequest {
   // Hex encoded 64 or 128 bit trace ID.
   string trace_id = 1;
 
-  // Optional. The start time to search trace ID.
+  // Optional. A hint that no span of the trace started before this time. A storage
+  // backend can use it to prune the partitions or indices that it reads. It is not
+  // a search condition: the response holds the whole trace.
   google.protobuf.Timestamp start_time = 2;
 
-  // Optional. The end time to search trace ID.
+  // Optional. A hint that no span of the trace started after this time. A storage
+  // backend can use it to prune the partitions or indices that it reads. It is not
+  // a search condition: the response holds the whole trace.
   google.protobuf.Timestamp end_time = 3;
 
   // Optional. If set to true, the response will not include any
@@ -120,7 +124,7 @@ message TraceQueryParameters {
   ];
 
   // start_time_min is the start of the time interval (inclusive) for the query.
-  // Only traces with spans that started on or after this time will be returned.
+  // Only traces with matching spans that started on or after this time will be returned.
   //
   // The HTTP API uses RFC-3339ns format.
   //
@@ -128,7 +132,7 @@ message TraceQueryParameters {
   google.protobuf.Timestamp start_time_min = 4;
 
   // start_time_max is the end of the time interval (exclusive) for the query.
-  // Only traces with spans that started before this time will be returned.
+  // Only traces with matching spans that started before this time will be returned.
   //
   // The HTTP API uses RFC-3339ns format.
   //
@@ -272,10 +276,14 @@ message GetOperationsResponse {
   repeated Operation operations = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
+// GetDependenciesRequest asks for the calls between services in the time range
+// [start_time, end_time). A call is counted in one range only: the range in which
+// the span of the called service started. As a result, the counts of two adjacent
+// ranges add up to the count of the range that covers both.
 message GetDependenciesRequest {
-  // Required. The start time for the time range to search dependencies.
+  // Required. The start of the time range (inclusive).
   google.protobuf.Timestamp start_time = 1;
-  // Required. The end time for the time range to search dependencies.
+  // Required. The end of the time range (exclusive).
   google.protobuf.Timestamp end_time = 2;
 }
     
