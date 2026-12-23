@@ -72,16 +72,12 @@ message ArchiveTraceRequest {
     (gogoproto.customtype) = "github.com/jaegertracing/jaeger-idl/model/v1.TraceID",
     (gogoproto.customname) = "TraceID"
   ];
-  // Optional. A hint that no span of the trace started before this time. A storage
-  // backend can use it to skip data that holds only earlier spans. It is not a
-  // search condition: the response holds the whole trace.
+  // Optional. The same hint as start_time of GetTraceRequest.
   google.protobuf.Timestamp start_time = 2 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
-  // Optional. A hint that no span of the trace started after this time. A storage
-  // backend can use it to skip data that holds only later spans. It is not a
-  // search condition: the response holds the whole trace.
+  // Optional. The same hint as end_time of GetTraceRequest.
   google.protobuf.Timestamp end_time = 3 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
