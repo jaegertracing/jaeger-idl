@@ -679,10 +679,14 @@ func (m *GetOperationsResponse) GetOperations() []*Operation {
 	return nil
 }
 
+// GetDependenciesRequest asks for the calls between services in the time range
+// [start_time, end_time). A call is counted in one range only: the range in which
+// the span of the called service started. As a result, the counts of two adjacent
+// ranges add up to the count of the range that covers both.
 type GetDependenciesRequest struct {
-	// The start time (inclusive) for the time range to search dependencies.
+	// The start of the time range (inclusive).
 	StartTime time.Time `protobuf:"bytes,1,opt,name=start_time,json=startTime,proto3,stdtime" json:"start_time"`
-	// The end time (exclusive) for the time range to search dependencies.
+	// The end of the time range (exclusive).
 	EndTime              time.Time `protobuf:"bytes,2,opt,name=end_time,json=endTime,proto3,stdtime" json:"end_time"`
 	XXX_NoUnkeyedLiteral struct{}  `json:"-"`
 	XXX_unrecognized     []byte    `json:"-"`

@@ -276,10 +276,14 @@ message GetOperationsResponse {
   repeated Operation operations = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
+// GetDependenciesRequest asks for the calls between services in the time range
+// [start_time, end_time). A call is counted in one range only: the range in which
+// the span of the called service started. As a result, the counts of two adjacent
+// ranges add up to the count of the range that covers both.
 message GetDependenciesRequest {
-  // Required. The start time (inclusive) for the time range to search dependencies.
+  // Required. The start of the time range (inclusive).
   google.protobuf.Timestamp start_time = 1;
-  // Required. The end time (exclusive) for the time range to search dependencies.
+  // Required. The end of the time range (exclusive).
   google.protobuf.Timestamp end_time = 2;
 }
     
