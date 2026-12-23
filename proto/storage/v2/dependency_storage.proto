@@ -7,9 +7,9 @@ import "google/protobuf/timestamp.proto";
 option go_package = "storage";
 
 message GetDependenciesRequest {
-  // start_time is the start of the time interval to search for the dependencies.
+  // start_time is the start (inclusive) of the time interval to search for the dependencies.
   google.protobuf.Timestamp start_time = 1;
-  // end_time is the end of the time interval to search for the dependencies.
+  // end_time is the end (exclusive) of the time interval to search for the dependencies.
   google.protobuf.Timestamp end_time = 2;
 }
 

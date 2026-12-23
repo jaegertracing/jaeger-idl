@@ -273,9 +273,9 @@ message GetOperationsResponse {
 }
 
 message GetDependenciesRequest {
-  // Required. The start time for the time range to search dependencies.
+  // Required. The start time (inclusive) for the time range to search dependencies.
   google.protobuf.Timestamp start_time = 1;
-  // Required. The end time for the time range to search dependencies.
+  // Required. The end time (exclusive) for the time range to search dependencies.
   google.protobuf.Timestamp end_time = 2;
 }
     

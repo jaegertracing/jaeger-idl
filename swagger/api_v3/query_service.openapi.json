@@ -1100,7 +1100,7 @@
         "operationId": "QueryService_GetDependencies",
         "parameters": [
           {
-            "description": "Required. The start time for the time range to search dependencies.",
+            "description": "Required. The start time (inclusive) for the time range to search dependencies.",
             "in": "query",
             "name": "startTime",
             "schema": {
@@ -1109,7 +1109,7 @@
             }
           },
           {
-            "description": "Required. The end time for the time range to search dependencies.",
+            "description": "Required. The end time (exclusive) for the time range to search dependencies.",
             "in": "query",
             "name": "endTime",
             "schema": {

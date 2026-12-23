@@ -99,10 +99,14 @@ message TraceQueryParameters {
   string service_name = 1;
   string operation_name = 2;
   map<string, string> tags = 3;
+  // start_time_min is the start of the time interval (inclusive) for the query.
+  // Only traces with spans that started on or after this time will be returned.
   google.protobuf.Timestamp start_time_min = 4 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false
   ];
+  // start_time_max is the end of the time interval (exclusive) for the query.
+  // Only traces with spans that started before this time will be returned.
   google.protobuf.Timestamp start_time_max = 5 [
     (gogoproto.stdtime) = true,
     (gogoproto.nullable) = false

@@ -11,16 +11,22 @@ import "gnostic/openapiv3/annotations.proto";
 option go_package = "storage";
 
 // GetTraceParams represents the query for a single trace from the storage backend.
+//
+// start_time and end_time let a backend skip the storage that cannot hold a span
+// of the trace. The backend must return every span of the trace that started at
+// or after start_time and at or before end_time. The response can also hold spans
+// of the trace that started outside that interval, and the backend must not
+// treat the absence of such a span as an error (RFC 0027 §3.8).
 message GetTraceParams {
   // trace_id is a 16 byte array containing the unique identifier for the trace to query.
   bytes trace_id = 1;
 
-  // start_time is the start of the time interval to search for the trace_id.
+  // start_time is the start (inclusive) of the time interval to search for the trace_id.
   //
   // This field is optional.
   google.protobuf.Timestamp start_time = 2;
 
-  // end_time is the end of the time interval to search for the trace_id.
+  // end_time is the end (inclusive) of the time interval to search for the trace_id.
   //
   // This field is optional.
   google.protobuf.Timestamp end_time = 3;
@@ -99,6 +105,10 @@ message TraceQueryParameters {
   string service_name = 1;
   string operation_name = 2;
   repeated KeyValue attributes = 3;
+  // start_time_min and start_time_max are the bounds of the time range of the
+  // search. start_time_min is inclusive and start_time_max is exclusive: a span
+  // is in the range when it started at or after start_time_min and before
+  // start_time_max (RFC 0027 §3.2).
   google.protobuf.Timestamp start_time_min = 4;
   google.protobuf.Timestamp start_time_max = 5;
   google.protobuf.Duration duration_min = 6;
@@ -247,7 +257,12 @@ message FindTraceIDsRequest {
 // It is meant as a rough boundary and may not be populated in all cases.
 message FoundTraceID {
   bytes trace_id = 1;
+  // start is at or before the earliest start time of the spans of the trace
+  // that the backend knows of.
   google.protobuf.Timestamp start = 2;
+  // end is at or after the latest start time of those spans. A caller passes
+  // start and end to GetTraces as the start_time and end_time of GetTraceParams,
+  // which states what a backend does with them.
   google.protobuf.Timestamp end = 3;
 }
 

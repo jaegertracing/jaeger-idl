@@ -32,13 +32,13 @@ paths:
             parameters:
                 - name: startTime
                   in: query
-                  description: Required. The start time for the time range to search dependencies.
+                  description: Required. The start time (inclusive) for the time range to search dependencies.
                   schema:
                     type: string
                     format: date-time
                 - name: endTime
                   in: query
-                  description: Required. The end time for the time range to search dependencies.
+                  description: Required. The end time (exclusive) for the time range to search dependencies.
                   schema:
                     type: string
                     format: date-time
