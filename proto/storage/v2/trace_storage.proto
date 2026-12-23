@@ -15,8 +15,8 @@ option go_package = "storage";
 // The response holds the whole trace. start_time and end_time are hints and not
 // search conditions: the caller states that every span of the trace started at or
 // after start_time and at or before end_time, and a backend can use the hints to
-// prune the partitions or indices that it reads. An instant
-// that is not set gives no hint on its side (RFC 0027 §3.8).
+// prune the partitions or indices that it reads. The caller can leave out either
+// hint or both (RFC 0027 §3.8).
 message GetTraceParams {
   // trace_id is a 16 byte array containing the unique identifier for the trace to query.
   bytes trace_id = 1;
