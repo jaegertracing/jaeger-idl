@@ -268,10 +268,10 @@ type TraceQueryParameters struct {
 	OperationName string            `protobuf:"bytes,2,opt,name=operation_name,json=operationName,proto3" json:"operation_name,omitempty"`
 	Tags          map[string]string `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
 	// start_time_min is the start of the time interval (inclusive) for the query.
-	// Only traces with spans that started on or after this time will be returned.
+	// Only traces with matching spans that started on or after this time will be returned.
 	StartTimeMin time.Time `protobuf:"bytes,4,opt,name=start_time_min,json=startTimeMin,proto3,stdtime" json:"start_time_min"`
 	// start_time_max is the end of the time interval (exclusive) for the query.
-	// Only traces with spans that started before this time will be returned.
+	// Only traces with matching spans that started before this time will be returned.
 	StartTimeMax time.Time     `protobuf:"bytes,5,opt,name=start_time_max,json=startTimeMax,proto3,stdtime" json:"start_time_max"`
 	DurationMin  time.Duration `protobuf:"bytes,6,opt,name=duration_min,json=durationMin,proto3,stdduration" json:"duration_min"`
 	DurationMax  time.Duration `protobuf:"bytes,7,opt,name=duration_max,json=durationMax,proto3,stdduration" json:"duration_max"`

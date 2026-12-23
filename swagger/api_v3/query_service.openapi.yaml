@@ -208,7 +208,7 @@ paths:
                   in: query
                   description: |-
                     start_time_min is the start of the time interval (inclusive) for the query.
-                     Only traces with spans that started on or after this time will be returned.
+                     Only traces with matching spans that started on or after this time will be returned.
 
                      The HTTP API uses RFC-3339ns format.
 
@@ -220,7 +220,7 @@ paths:
                   in: query
                   description: |-
                     start_time_max is the end of the time interval (exclusive) for the query.
-                     Only traces with spans that started before this time will be returned.
+                     Only traces with matching spans that started before this time will be returned.
 
                      The HTTP API uses RFC-3339ns format.
 
@@ -356,7 +356,7 @@ paths:
                   in: query
                   description: |-
                     start_time_min is the start of the time interval (inclusive) for the query.
-                     Only traces with spans that started on or after this time will be returned.
+                     Only traces with matching spans that started on or after this time will be returned.
 
                      The HTTP API uses RFC-3339ns format.
 
@@ -368,7 +368,7 @@ paths:
                   in: query
                   description: |-
                     start_time_max is the end of the time interval (exclusive) for the query.
-                     Only traces with spans that started before this time will be returned.
+                     Only traces with matching spans that started before this time will be returned.
 
                      The HTTP API uses RFC-3339ns format.
 
@@ -940,7 +940,7 @@ components:
                     type: string
                     description: |-
                         start_time_min is the start of the time interval (inclusive) for the query.
-                         Only traces with spans that started on or after this time will be returned.
+                         Only traces with matching spans that started on or after this time will be returned.
 
                          The HTTP API uses RFC-3339ns format.
 
@@ -950,7 +950,7 @@ components:
                     type: string
                     description: |-
                         start_time_max is the end of the time interval (exclusive) for the query.
-                         Only traces with spans that started before this time will be returned.
+                         Only traces with matching spans that started before this time will be returned.
 
                          The HTTP API uses RFC-3339ns format.
 
