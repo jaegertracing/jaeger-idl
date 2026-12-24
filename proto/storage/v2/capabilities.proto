@@ -97,6 +97,28 @@ message FilterCapabilities {
   // subset. Nesting is not separately declared, because `and` is associative and a caller
   // flattens it before asking.
   repeated string operators = 2;
+
+  // fields lists the built-in fields the backend serves at a level it does not declare in
+  // `levels` as a whole. A level lands here rather than in levels when the schema stores one of
+  // its values where the level as a whole cannot be queried: the Elasticsearch reader, for
+  // example, folds the scope's name and version into the span's own tags, so it serves
+  // scope/name and scope/version while refusing every other scope attribute. A reference naming
+  // a level and field listed here is admitted; a reference at a level listed in `levels` is
+  // admitted without being listed. Empty means no field-level exception, which keeps every
+  // existing backend reporting exactly what it reported before this field existed.
+  repeated FilterField fields = 3;
+}
+
+// FilterField names one built-in field a backend serves at a level it does not declare as a
+// whole. The vocabulary for both members is the one defined on
+// jaeger.expression.v1.FieldReference.
+message FilterField {
+  // level is the attribute level the field belongs to (span|resource|scope|event|link).
+  string level = 1;
+
+  // name is the built-in field name within that level, for example `name` or `version` at the
+  // scope level.
+  string name = 2;
 }
 
 // GetCapabilitiesRequest represents a request for the backend's capabilities.

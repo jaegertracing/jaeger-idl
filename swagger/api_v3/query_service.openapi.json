@@ -70,6 +70,13 @@
       "jaeger.api_v3.FilterCapabilities": {
         "description": "FilterCapabilities lists the attribute levels and the operators the deployment's storage\n evaluates in a structured filter (RFC 0005). It mirrors jaeger.storage.v2.FilterCapabilities\n field for field. The two lists are admission gates, not a guarantee of evaluation: a backend\n that lists `span` and `eq` says nothing about which built-in fields it holds or which type hints\n it honors, so a filter these lists admit may still be refused at query time.",
         "properties": {
+          "fields": {
+            "description": "fields lists the built-in fields the deployment serves at a level it does not declare in\n `levels` as a whole. It mirrors jaeger.storage.v2.FilterCapabilities.fields field for field.\n Empty means no field-level exception, so a client that reads a missing field as \"nothing\n extra\" stays on the safe side.",
+            "items": {
+              "$ref": "#/components/schemas/jaeger.api_v3.FilterField"
+            },
+            "type": "array"
+          },
           "levels": {
             "description": "levels lists the attribute levels the backend can filter on. The vocabulary is the one\n defined on the `level` field of jaeger.expression.v1.FieldReference. Empty means only\n unqualified references are served.",
             "items": {
@@ -108,6 +115,20 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "jaeger.api_v3.FilterField": {
+        "description": "FilterField names one built-in field served at a level that is not declared as a whole. The\n vocabulary for both members is the one defined on jaeger.expression.v1.FieldReference.",
+        "properties": {
+          "level": {
+            "description": "level is the attribute level the field belongs to (span|resource|scope|event|link).",
+            "type": "string"
+          },
+          "name": {
+            "description": "name is the built-in field name within that level, for example `name` or `version` at the\n scope level.",
+            "type": "string"
           }
         },
         "type": "object"
