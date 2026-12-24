@@ -36,6 +36,23 @@ message FilterCapabilities {
   // the `op` field of jaeger.expression.v1.Call. The boolean combinators are listed like any
   // other operator, so a backend confined to conjunctive search lists `and` and omits `or` and `not`.
   repeated string operators = 2;
+
+  // fields lists the built-in fields the deployment serves at a level it does not declare in
+  // `levels` as a whole. It mirrors jaeger.storage.v2.FilterCapabilities.fields field for field.
+  // Empty means no field-level exception, so a client that reads a missing field as "nothing
+  // extra" stays on the safe side.
+  repeated FilterField fields = 3;
+}
+
+// FilterField names one built-in field served at a level that is not declared as a whole. The
+// vocabulary for both members is the one defined on jaeger.expression.v1.FieldReference.
+message FilterField {
+  // level is the attribute level the field belongs to (span|resource|scope|event|link).
+  string level = 1;
+
+  // name is the built-in field name within that level, for example `name` or `version` at the
+  // scope level.
+  string name = 2;
 }
 
 // SearchCapabilities describes how faithfully the deployment's storage serves the search RPCs

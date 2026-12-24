@@ -626,12 +626,35 @@ components:
                         operators lists the op values the backend evaluates. The vocabulary is the one defined on
                          the `op` field of jaeger.expression.v1.Call. The boolean combinators are listed like any
                          other operator, so a backend confined to conjunctive search lists `and` and omits `or` and `not`.
+                fields:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/jaeger.api_v3.FilterField'
+                    description: |-
+                        fields lists the built-in fields the deployment serves at a level it does not declare in
+                         `levels` as a whole. It mirrors jaeger.storage.v2.FilterCapabilities.fields field for field.
+                         Empty means no field-level exception, so a client that reads a missing field as "nothing
+                         extra" stays on the safe side.
             description: |-
                 FilterCapabilities lists the attribute levels and the operators the deployment's storage
                  evaluates in a structured filter (RFC 0005). It mirrors jaeger.storage.v2.FilterCapabilities
                  field for field. The two lists are admission gates, not a guarantee of evaluation: a backend
                  that lists `span` and `eq` says nothing about which built-in fields it holds or which type hints
                  it honors, so a filter these lists admit may still be refused at query time.
+        jaeger.api_v3.FilterField:
+            type: object
+            properties:
+                level:
+                    type: string
+                    description: level is the attribute level the field belongs to (span|resource|scope|event|link).
+                name:
+                    type: string
+                    description: |-
+                        name is the built-in field name within that level, for example `name` or `version` at the
+                         scope level.
+            description: |-
+                FilterField names one built-in field served at a level that is not declared as a whole. The
+                 vocabulary for both members is the one defined on jaeger.expression.v1.FieldReference.
         jaeger.api_v3.FindSpansRequest:
             type: object
             properties:
