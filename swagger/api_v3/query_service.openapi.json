@@ -1693,7 +1693,7 @@
             }
           },
           {
-            "description": "Optional. A hint that no span of the trace started before this time. A storage\n backend can use it to prune the partitions or indices that it reads. It is not\n a search condition: the response holds the whole trace.",
+            "description": "Optional hint. A storage backend may skip the data that is older than this time.\n Pass the value that a search returned for the trace. With another value, the\n response may hold an incomplete trace.",
             "in": "query",
             "name": "startTime",
             "schema": {
@@ -1702,7 +1702,7 @@
             }
           },
           {
-            "description": "Optional. A hint that no span of the trace started after this time. A storage\n backend can use it to prune the partitions or indices that it reads. It is not\n a search condition: the response holds the whole trace.",
+            "description": "Optional hint. A storage backend may skip the data that is newer than this time.\n Pass the value that a search returned for the trace. With another value, the\n response may hold an incomplete trace.",
             "in": "query",
             "name": "endTime",
             "schema": {

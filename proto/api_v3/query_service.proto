@@ -28,18 +28,25 @@ option go_package = "api_v3";
 option java_package = "io.jaegertracing.api_v3";
 
 // Request object to get a trace.
+//
+// start_time and end_time are optional hints. Without hints, the server SHOULD return
+// every span of the trace, up to its limit on spans per trace where one applies.
+// With hints, a storage backend MAY skip the data that is older than start_time or
+// newer than end_time, by a margin that the backend chooses. A caller should pass
+// the values that a search returned for the trace. With other values, the server
+// MAY return an incomplete trace.
 message GetTraceRequest {
   // Hex encoded 64 or 128 bit trace ID.
   string trace_id = 1;
 
-  // Optional. A hint that no span of the trace started before this time. A storage
-  // backend can use it to prune the partitions or indices that it reads. It is not
-  // a search condition: the response holds the whole trace.
+  // Optional hint. A storage backend may skip the data that is older than this time.
+  // Pass the value that a search returned for the trace. With another value, the
+  // response may hold an incomplete trace.
   google.protobuf.Timestamp start_time = 2;
 
-  // Optional. A hint that no span of the trace started after this time. A storage
-  // backend can use it to prune the partitions or indices that it reads. It is not
-  // a search condition: the response holds the whole trace.
+  // Optional hint. A storage backend may skip the data that is newer than this time.
+  // Pass the value that a search returned for the trace. With another value, the
+  // response may hold an incomplete trace.
   google.protobuf.Timestamp end_time = 3;
 
   // Optional. If set to true, the response will not include any

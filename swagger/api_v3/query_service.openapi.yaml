@@ -500,18 +500,18 @@ paths:
                 - name: startTime
                   in: query
                   description: |-
-                    Optional. A hint that no span of the trace started before this time. A storage
-                     backend can use it to prune the partitions or indices that it reads. It is not
-                     a search condition: the response holds the whole trace.
+                    Optional hint. A storage backend may skip the data that is older than this time.
+                     Pass the value that a search returned for the trace. With another value, the
+                     response may hold an incomplete trace.
                   schema:
                     type: string
                     format: date-time
                 - name: endTime
                   in: query
                   description: |-
-                    Optional. A hint that no span of the trace started after this time. A storage
-                     backend can use it to prune the partitions or indices that it reads. It is not
-                     a search condition: the response holds the whole trace.
+                    Optional hint. A storage backend may skip the data that is newer than this time.
+                     Pass the value that a search returned for the trace. With another value, the
+                     response may hold an incomplete trace.
                   schema:
                     type: string
                     format: date-time

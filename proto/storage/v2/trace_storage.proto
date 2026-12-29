@@ -12,23 +12,20 @@ option go_package = "storage";
 
 // GetTraceParams represents the query for a single trace from the storage backend.
 //
-// The response holds the whole trace. start_time and end_time are hints and not
-// search conditions: the caller states that every span of the trace started at or
-// after start_time and at or before end_time, and a backend can use the hints to
-// prune the partitions or indices that it reads. The caller can leave out either
-// hint or both (RFC 0027 §3.8).
+// start_time and end_time are optional hints. Without hints, the backend SHOULD return
+// every span of the trace, up to the limit on spans per trace where one applies.
+// With hints, the backend MAY skip the data that is older than start_time or newer
+// than end_time, by a margin that the backend chooses. A caller should pass the
+// start and end that a search returned for the trace in FoundTraceID. With other
+// values, the backend MAY return an incomplete trace (RFC 0027 §3.8).
 message GetTraceParams {
   // trace_id is a 16 byte array containing the unique identifier for the trace to query.
   bytes trace_id = 1;
 
-  // start_time is a hint that no span of the trace started before it.
-  //
-  // This field is optional.
+  // Optional. See the comment on GetTraceParams.
   google.protobuf.Timestamp start_time = 2;
 
-  // end_time is a hint that no span of the trace started after it.
-  //
-  // This field is optional.
+  // Optional. See the comment on GetTraceParams.
   google.protobuf.Timestamp end_time = 3;
 }
 
@@ -251,18 +248,17 @@ message FindTraceIDsRequest {
 // FoundTraceID is a wrapper around trace ID returned from FindTraceIDs
 // with an optional time interval that may be used in GetTraces calls.
 //
-// The time interval is provided as an optimization hint for some storage backends
-// that can perform more efficient queries when they know the approximate time interval.
+// The time interval lets a backend skip data when it loads the trace. It has a meaning
+// only to the backend that returned it.
 // The value should not be used for precise time-based filtering or assumptions.
 // It is meant as a rough boundary and may not be populated in all cases.
 message FoundTraceID {
   bytes trace_id = 1;
-  // When set, start is at or before the earliest start time of the spans of the
-  // trace that the backend knows of.
+  // The value to pass as start_time of GetTraceParams when loading this trace. The
+  // trace can have spans that started before it.
   google.protobuf.Timestamp start = 2;
-  // When set, end is at or after the latest start time of the spans of the trace
-  // that the backend knows of. A caller passes start and end to GetTraces as the
-  // start_time and end_time of GetTraceParams.
+  // The value to pass as end_time of GetTraceParams when loading this trace. The
+  // trace can have spans that started after it.
   google.protobuf.Timestamp end = 3;
 }
 
