@@ -55,6 +55,62 @@ message GetTraceRequest {
   bool raw_traces = 4;
 }
 
+// GetTraceParams identifies one trace of a GetTracesRequest.
+message GetTraceParams {
+  // trace_id is the hex encoded 64 or 128 bit ID of the trace. The server rejects the
+  // request with INVALID_ARGUMENT when it cannot parse the ID.
+  string trace_id = 1;
+
+  // Optional hint. A storage backend may skip the data that is older than this time.
+  // Pass the value that a search returned for the trace. With another value, the
+  // response may hold an incomplete trace.
+  google.protobuf.Timestamp start_time_hint = 2;
+
+  // Optional hint. A storage backend may skip the data that is newer than this time.
+  // Pass the value that a search returned for the trace. With another value, the
+  // response may hold an incomplete trace.
+  google.protobuf.Timestamp end_time_hint = 3;
+}
+
+// GetTracesRequest is the request to get several traces.
+message GetTracesRequest {
+  // trace_ids holds one entry for each trace to return. The server rejects the request with
+  // INVALID_ARGUMENT when the list is empty, names a trace ID more than once, or has more
+  // entries than the server allows.
+  repeated GetTraceParams trace_ids = 1;
+
+  // raw_traces has the same meaning as GetTraceRequest.raw_traces and applies
+  // to every trace. This field is optional.
+  bool raw_traces = 2;
+
+  // max_spans_per_trace is the largest number of spans to return for one trace.
+  // 0 means the server's own limit. The server rejects a value above its own limit
+  // with INVALID_ARGUMENT.
+  uint32 max_spans_per_trace = 3;
+}
+
+// TraceChunk holds spans of one trace. The server may return one trace as several chunks.
+message TraceChunk {
+  // trace_id is the ID of the trace that this chunk belongs to. It is always set, and it
+  // has the format of Span.trace_id in OTLP: 16 bytes, written in JSON as a hex string.
+  bytes trace_id = 1;
+
+  // spans holds spans of the trace trace_id. It is empty only when truncated is set and
+  // a query interceptor on the server removed the remaining spans of the trace.
+  opentelemetry.proto.trace.v1.TracesData spans = 2;
+
+  // truncated is set only on the last chunk of a trace, and only when the
+  // limit on spans per trace caused spans of that trace to be left out.
+  // The client then holds an incomplete trace.
+  bool truncated = 3;
+}
+
+// GetTracesResponse is a message of the GetTraces stream. It holds one or more
+// chunks, which may belong to different traces.
+message GetTracesResponse {
+  repeated TraceChunk chunks = 1;
+}
+
 // Query parameters to find spans.
 //
 // Predicates are matched against individual spans. The spans that match are then
@@ -358,6 +414,12 @@ message TraceSummary {
   // Per-service breakdown, one entry per distinct service name observed
   // across all spans, sorted by name.
   repeated ServiceSummary services = 9;
+
+  // truncated is set when this summary was computed from a trace that was cut at
+  // a limit on spans per trace. Every field except trace_id then describes only the
+  // spans that were kept. A summary without it can still be incomplete, because some
+  // storage backends do not report whether they read every span of the trace.
+  bool truncated = 10;
 }
 
 // Request object for FindTraceSummaries.
@@ -390,6 +452,25 @@ service QueryService {
     };
   }
 
+  // GetTraces returns the traces with the given IDs as a stream of chunks.
+  // Unlike GetTrace, it accepts several trace IDs, and it tells the client when
+  // a trace is truncated at the limit on spans per trace.
+  //
+  // Rules of the stream:
+  // - A chunk belongs to one trace, which trace_id names.
+  // - The chunks of one trace are consecutive, within a message and from one
+  //   message to the next.
+  // - A chunk with truncated set is the last chunk of its trace.
+  // - A trace ID for which the server finds no spans is skipped. The request fails
+  //   with NOT_FOUND when the server finds none of the requested traces.
+  // - There is no page token. One stream covers every requested trace ID.
+  rpc GetTraces(GetTracesRequest) returns (stream GetTracesResponse) {
+    option (google.api.http) = {
+      post: "/api/v3/traces"
+      body: "*"
+    };
+  }
+
   // FindSpans searches for spans matching the given query
   rpc FindSpans(FindSpansRequest) returns (stream FindSpansResponse) {
     option (google.api.http) = {
@@ -405,22 +486,9 @@ service QueryService {
   // See GetTrace for JSON unmarshalling.
   rpc FindTraces(FindTracesRequest) returns (stream opentelemetry.proto.trace.v1.TracesData) {
     option (google.api.http) = {
-      // 1. Primary Binding: GET
-      // Maps fields to Query Parameters (e.g., ?query.service_name=foo)
+      // Maps fields to Query Parameters (e.g., ?query.service_name=foo).
+      // POST on this path is GetTraces.
       get: "/api/v3/traces"
-
-      // 2. Secondary Binding: POST
-      // Maps the entire JSON body to the request message, e.g.
-      // {
-      //   "query": {
-      //     "service_name": "foo",
-      //     "attributes": { "http.status": "200" }
-      //   }
-      // }
-      additional_bindings {
-        post: "/api/v3/traces" // You can use the exact same path
-        body: "*"              // "*" means "map the whole JSON body to the Request struct"
-      }
     };
   }
 

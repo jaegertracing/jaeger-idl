@@ -164,15 +164,6 @@
         },
         "type": "object"
       },
-      "jaeger.api_v3.FindTracesRequest": {
-        "description": "Request object to search traces.",
-        "properties": {
-          "query": {
-            "$ref": "#/components/schemas/jaeger.api_v3.TraceQueryParameters"
-          }
-        },
-        "type": "object"
-      },
       "jaeger.api_v3.GRPCGatewayWrapper": {
         "description": "GRPCGatewayWrapper wraps streaming responses from GetTrace and FindTraces for HTTP.\nToday there is always only one response because internally the HTTP server gets\ndata from QueryService that does not support multiple responses. In case of errors,\nGRPCGatewayError is returned instead:\n{\"error\": {\"grpcCode\": ..., \"httpCode\": ..., \"message\": ..., \"httpStatus\": ...}}\n\nSee grpc-ecosystem/grpc-gateway#2189 for where that shape originates.",
         "properties": {
@@ -227,6 +218,60 @@
         "required": [
           "services"
         ],
+        "type": "object"
+      },
+      "jaeger.api_v3.GetTraceParams": {
+        "description": "GetTraceParams identifies one trace of a GetTracesRequest.",
+        "properties": {
+          "endTimeHint": {
+            "description": "Optional hint. A storage backend may skip the data that is newer than this time.\n Pass the value that a search returned for the trace. With another value, the\n response may hold an incomplete trace.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "startTimeHint": {
+            "description": "Optional hint. A storage backend may skip the data that is older than this time.\n Pass the value that a search returned for the trace. With another value, the\n response may hold an incomplete trace.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "traceId": {
+            "description": "trace_id is the hex encoded 64 or 128 bit ID of the trace. The server rejects the\n request with INVALID_ARGUMENT when it cannot parse the ID.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "jaeger.api_v3.GetTracesRequest": {
+        "description": "GetTracesRequest is the request to get several traces.",
+        "properties": {
+          "maxSpansPerTrace": {
+            "description": "max_spans_per_trace is the largest number of spans to return for one trace.\n 0 means the server's own limit. The server rejects a value above its own limit\n with INVALID_ARGUMENT.",
+            "format": "uint32",
+            "type": "integer"
+          },
+          "rawTraces": {
+            "description": "raw_traces has the same meaning as GetTraceRequest.raw_traces and applies\n to every trace. This field is optional.",
+            "type": "boolean"
+          },
+          "traceIds": {
+            "description": "trace_ids holds one entry for each trace to return. The server rejects the request with\n INVALID_ARGUMENT when the list is empty, names a trace ID more than once, or has more\n entries than the server allows.",
+            "items": {
+              "$ref": "#/components/schemas/jaeger.api_v3.GetTraceParams"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "jaeger.api_v3.GetTracesResponse": {
+        "description": "GetTracesResponse is a message of the GetTraces stream. It holds one or more\n chunks, which may belong to different traces.",
+        "properties": {
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/jaeger.api_v3.TraceChunk"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "jaeger.api_v3.Operation": {
@@ -385,6 +430,29 @@
         ],
         "type": "object"
       },
+      "jaeger.api_v3.TraceChunk": {
+        "description": "TraceChunk holds spans of one trace. The server may return one trace as several chunks.",
+        "properties": {
+          "spans": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/opentelemetry.proto.trace.v1.TracesData"
+              }
+            ],
+            "description": "spans holds spans of the trace trace_id. It is empty only when truncated is set and\n a query interceptor on the server removed the remaining spans of the trace."
+          },
+          "traceId": {
+            "description": "trace_id is the ID of the trace that this chunk belongs to. It is always set, and it\n has the format of Span.trace_id in OTLP: 16 bytes, written in JSON as a hex string.",
+            "format": "bytes",
+            "type": "string"
+          },
+          "truncated": {
+            "description": "truncated is set only on the last chunk of a trace, and only when the\n limit on spans per trace caused spans of that trace to be left out.\n The client then holds an incomplete trace.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "jaeger.api_v3.TraceQueryParameters": {
         "description": "Query parameters to find traces.\n\n All fields form a conjunction (e.g., \"service_name='X' AND operation_name='Y' AND ...\"),\n except for `search_depth` and `raw_traces`.\n\n Fields are matched against individual spans, not the trace level. The results include\n traces with at least one matching span.\n\n The results have no guaranteed ordering.",
         "properties": {
@@ -496,6 +564,10 @@
           "traceId": {
             "description": "Hex-encoded 128-bit trace ID.",
             "type": "string"
+          },
+          "truncated": {
+            "description": "truncated is set when this summary was computed from a trace that was cut at\n a limit on spans per trace. Every field except trace_id then describes only the\n spans that were kept. A summary without it can still be incomplete, because some\n storage backends do not report whether they read every span of the trace.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1639,13 +1711,13 @@
         ]
       },
       "post": {
-        "description": "FindTraces searches for traces.\n See GetTrace for JSON unmarshalling.",
-        "operationId": "QueryService_FindTracesPost",
+        "description": "GetTraces returns the traces with the given IDs as a stream of chunks.\n Unlike GetTrace, it accepts several trace IDs, and it tells the client when\n a trace is truncated at the limit on spans per trace.\n\n Rules of the stream:\n - A chunk belongs to one trace, which trace_id names.\n - The chunks of one trace are consecutive, within a message and from one\n   message to the next.\n - A chunk with truncated set is the last chunk of its trace.\n - A trace ID for which the server finds no spans is skipped. The request fails\n   with NOT_FOUND when the server finds none of the requested traces.\n - There is no page token. One stream covers every requested trace ID.",
+        "operationId": "QueryService_GetTraces",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/jaeger.api_v3.FindTracesRequest"
+                "$ref": "#/components/schemas/jaeger.api_v3.GetTracesRequest"
               }
             }
           },
@@ -1656,7 +1728,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/jaeger.api_v3.GRPCGatewayWrapper"
+                  "$ref": "#/components/schemas/jaeger.api_v3.GetTracesResponse"
                 }
               }
             },

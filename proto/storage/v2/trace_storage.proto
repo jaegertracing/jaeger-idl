@@ -12,10 +12,10 @@ option go_package = "storage";
 
 // GetTraceParams represents the query for a single trace from the storage backend.
 //
-// start_time and end_time are optional hints. Without hints, the backend SHOULD return
+// start_time_hint and end_time_hint are optional hints. Without hints, the backend SHOULD return
 // every span of the trace, up to the limit on spans per trace where one applies.
-// With hints, the backend MAY skip the data that is older than start_time or newer
-// than end_time, by a margin that the backend chooses. A caller should pass the
+// With hints, the backend MAY skip the data that is older than start_time_hint or newer
+// than end_time_hint, by a margin that the backend chooses. A caller should pass the
 // start and end that a search returned for the trace in FoundTraceID. With other
 // values, the backend MAY return an incomplete trace (RFC 0027 §3.8).
 message GetTraceParams {
@@ -23,15 +23,20 @@ message GetTraceParams {
   bytes trace_id = 1;
 
   // Optional. See the comment on GetTraceParams.
-  google.protobuf.Timestamp start_time = 2;
+  google.protobuf.Timestamp start_time_hint = 2;
 
   // Optional. See the comment on GetTraceParams.
-  google.protobuf.Timestamp end_time = 3;
+  google.protobuf.Timestamp end_time_hint = 3;
 }
 
 // GetTracesRequest represents a request to retrieve multiple traces.
 message GetTracesRequest {
-  repeated GetTraceParams query = 1;
+  repeated GetTraceParams trace_ids = 1;
+
+  // max_spans_per_trace is the largest number of spans that the backend returns for one
+  // trace. 0 means that the caller sets no limit. The backend MAY apply a lower limit of
+  // its own. See GetTraces for how the backend reports that it left spans out.
+  uint32 max_spans_per_trace = 2;
 }
 
 // GetServicesRequest represents a request to get service names.
@@ -254,10 +259,10 @@ message FindTraceIDsRequest {
 // It is meant as a rough boundary and may not be populated in all cases.
 message FoundTraceID {
   bytes trace_id = 1;
-  // The value to pass as start_time of GetTraceParams when loading this trace. The
+  // The value to pass as start_time_hint of GetTraceParams when loading this trace. The
   // trace can have spans that started before it.
   google.protobuf.Timestamp start = 2;
-  // The value to pass as end_time of GetTraceParams when loading this trace. The
+  // The value to pass as end_time_hint of GetTraceParams when loading this trace. The
   // trace can have spans that started after it.
   google.protobuf.Timestamp end = 3;
 }
@@ -293,6 +298,11 @@ message TraceSummary {
   int32   error_span_count         = 7;
   int32   orphan_span_count        = 8;
   repeated ServiceSummary services = 9;
+
+  // The backend MUST set truncated when it computed this summary from a part of the
+  // trace because of a limit on spans per trace. Every field except trace_id then
+  // describes only the spans that were read.
+  bool truncated = 10;
 }
 
 // FindTraceSummariesRequest represents a request to find trace summaries.
@@ -324,6 +334,12 @@ service TraceReader {
   // - A single TracesData chunk MUST NOT contain spans from multiple traces.
   // - Large traces MAY be split across multiple, *consecutive* TracesData chunks.
   // - Each returned TracesData object MUST NOT be empty.
+  //
+  // Truncation:
+  // - When a limit on spans per trace, from the request or of the backend itself, caused
+  //   spans of a trace to be left out, the backend MUST set the boolean attribute
+  //   jaeger.storage.trace.truncated=true on the last span that it returns for that trace.
+  // - The caller removes the attribute from the span.
   //
   // Edge cases:
   // - If no spans are found for any given trace ID, the ID is ignored.

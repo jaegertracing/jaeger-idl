@@ -457,14 +457,24 @@ paths:
             tags:
                 - QueryService
             description: |-
-                FindTraces searches for traces.
-                 See GetTrace for JSON unmarshalling.
-            operationId: QueryService_FindTracesPost
+                GetTraces returns the traces with the given IDs as a stream of chunks.
+                 Unlike GetTrace, it accepts several trace IDs, and it tells the client when
+                 a trace is truncated at the limit on spans per trace.
+
+                 Rules of the stream:
+                 - A chunk belongs to one trace, which trace_id names.
+                 - The chunks of one trace are consecutive, within a message and from one
+                   message to the next.
+                 - A chunk with truncated set is the last chunk of its trace.
+                 - A trace ID for which the server finds no spans is skipped. The request fails
+                   with NOT_FOUND when the server finds none of the requested traces.
+                 - There is no page token. One stream covers every requested trace ID.
+            operationId: QueryService_GetTraces
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/jaeger.api_v3.FindTracesRequest'
+                            $ref: '#/components/schemas/jaeger.api_v3.GetTracesRequest'
                 required: true
             responses:
                 "200":
@@ -472,7 +482,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/jaeger.api_v3.GRPCGatewayWrapper'
+                                $ref: '#/components/schemas/jaeger.api_v3.GetTracesResponse'
                 default:
                     description: Default error response
                     content:
@@ -683,12 +693,6 @@ components:
                 Response chunk for FindTraceSummaries. A single RPC call may yield multiple
                  chunks, each carrying one or more summaries, mirroring the chunked streaming
                  used by FindTraces / GetTrace.
-        jaeger.api_v3.FindTracesRequest:
-            type: object
-            properties:
-                query:
-                    $ref: '#/components/schemas/jaeger.api_v3.TraceQueryParameters'
-            description: Request object to search traces.
         jaeger.api_v3.GRPCGatewayWrapper:
             required:
                 - result
@@ -734,6 +738,63 @@ components:
                     items:
                         type: string
             description: Response object to get service names.
+        jaeger.api_v3.GetTraceParams:
+            type: object
+            properties:
+                traceId:
+                    type: string
+                    description: |-
+                        trace_id is the hex encoded 64 or 128 bit ID of the trace. The server rejects the
+                         request with INVALID_ARGUMENT when it cannot parse the ID.
+                startTimeHint:
+                    type: string
+                    description: |-
+                        Optional hint. A storage backend may skip the data that is older than this time.
+                         Pass the value that a search returned for the trace. With another value, the
+                         response may hold an incomplete trace.
+                    format: date-time
+                endTimeHint:
+                    type: string
+                    description: |-
+                        Optional hint. A storage backend may skip the data that is newer than this time.
+                         Pass the value that a search returned for the trace. With another value, the
+                         response may hold an incomplete trace.
+                    format: date-time
+            description: GetTraceParams identifies one trace of a GetTracesRequest.
+        jaeger.api_v3.GetTracesRequest:
+            type: object
+            properties:
+                traceIds:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/jaeger.api_v3.GetTraceParams'
+                    description: |-
+                        trace_ids holds one entry for each trace to return. The server rejects the request with
+                         INVALID_ARGUMENT when the list is empty, names a trace ID more than once, or has more
+                         entries than the server allows.
+                rawTraces:
+                    type: boolean
+                    description: |-
+                        raw_traces has the same meaning as GetTraceRequest.raw_traces and applies
+                         to every trace. This field is optional.
+                maxSpansPerTrace:
+                    type: integer
+                    description: |-
+                        max_spans_per_trace is the largest number of spans to return for one trace.
+                         0 means the server's own limit. The server rejects a value above its own limit
+                         with INVALID_ARGUMENT.
+                    format: uint32
+            description: GetTracesRequest is the request to get several traces.
+        jaeger.api_v3.GetTracesResponse:
+            type: object
+            properties:
+                chunks:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/jaeger.api_v3.TraceChunk'
+            description: |-
+                GetTracesResponse is a message of the GetTraces stream. It holds one or more
+                 chunks, which may belong to different traces.
         jaeger.api_v3.Operation:
             required:
                 - name
@@ -915,6 +976,28 @@ components:
             description: |-
                 SpanSortOrder orders matching spans by one expression (RFC 0016 §6).
                  It applies only to FindSpans, and an explicit order requires span_sorting support.
+        jaeger.api_v3.TraceChunk:
+            type: object
+            properties:
+                traceId:
+                    type: string
+                    description: |-
+                        trace_id is the ID of the trace that this chunk belongs to. It is always set, and it
+                         has the format of Span.trace_id in OTLP: 16 bytes, written in JSON as a hex string.
+                    format: bytes
+                spans:
+                    allOf:
+                        - $ref: '#/components/schemas/opentelemetry.proto.trace.v1.TracesData'
+                    description: |-
+                        spans holds spans of the trace trace_id. It is empty only when truncated is set and
+                         a query interceptor on the server removed the remaining spans of the trace.
+                truncated:
+                    type: boolean
+                    description: |-
+                        truncated is set only on the last chunk of a trace, and only when the
+                         limit on spans per trace caused spans of that trace to be left out.
+                         The client then holds an incomplete trace.
+            description: TraceChunk holds spans of one trace. The server may return one trace as several chunks.
         jaeger.api_v3.TraceQueryParameters:
             type: object
             properties:
@@ -1065,6 +1148,13 @@ components:
                     description: |-
                         Per-service breakdown, one entry per distinct service name observed
                          across all spans, sorted by name.
+                truncated:
+                    type: boolean
+                    description: |-
+                        truncated is set when this summary was computed from a trace that was cut at
+                         a limit on spans per trace. Every field except trace_id then describes only the
+                         spans that were kept. A summary without it can still be incomplete, because some
+                         storage backends do not report whether they read every span of the trace.
             description: |-
                 TraceSummary contains lightweight summary information about a trace,
                  suitable for display in search result lists.
