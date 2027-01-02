@@ -227,10 +227,8 @@ lint-go: $(LINT)
 .PHONY: lint-license
 lint-license: setup-lint-scripts
 	@echo Verifying that all files have license headers
-	@mkdir -p .scripts/lint
-	@curl -s -o .scripts/lint/updateLicense.py https://raw.githubusercontent.com/jaegertracing/jaeger/main/scripts/lint/updateLicense.py
-	@chmod +x .scripts/lint/updateLicense.py
 	@./.scripts/lint/updateLicense.py $(ALL_SRC) $(SCRIPTS_SRC) > $(FMT_LOG)
+	@[ ! -s "$(FMT_LOG)" ] || (echo "License check failures, run 'make fmt'" | cat - $(FMT_LOG) && false)
 	@[ -s "$(FMT_LOG)" ] || echo "✅ All files have license headers"
 
 
@@ -251,9 +249,9 @@ lint-imports: setup-lint-scripts
 .PHONY: setup-lint-scripts
 setup-lint-scripts:
 	@mkdir -p .scripts/lint
-	@curl -s -o .scripts/lint/import-order-cleanup.py $(SCRIPTS_URL)/lint/import-order-cleanup.py
+	@curl -fsSL -o .scripts/lint/import-order-cleanup.py $(SCRIPTS_URL)/lint/import-order-cleanup.py
 	@chmod +x .scripts/lint/import-order-cleanup.py
-	@curl -s -o .scripts/lint/updateLicense.py $(SCRIPTS_URL)/lint/updateLicense.py
+	@curl -fsSL -o .scripts/lint/updateLicense.py $(SCRIPTS_URL)/lint/updateLicense.py
 	@chmod +x .scripts/lint/updateLicense.py
 
 .PHONY: fmt
